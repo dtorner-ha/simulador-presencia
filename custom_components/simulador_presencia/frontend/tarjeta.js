@@ -116,16 +116,16 @@ class SimuladorPresenciaCard extends HTMLElement {
         h2{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
         .estado{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
         .valor{font-size:22px;font-weight:600}
-        .valor.activo{color:var(--sp-verde,#00d26a)}
+        .valor.activo{color:var(--primary-color)}
         .pista{color:var(--secondary-text-color);font-size:13px;margin:0}
         .segmentos{display:flex;flex-wrap:wrap;gap:6px}
         button{font:inherit;font-size:14px;font-weight:500;height:34px;padding:0 12px;border-radius:8px;cursor:pointer;
           border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color);
           display:inline-flex;align-items:center;gap:6px}
         button:hover{background:var(--secondary-background-color)}
-        button.sel{background:color-mix(in srgb,var(--sp-verde,#00d26a) 13%,transparent);border-color:transparent;color:var(--sp-verde,#00d26a)}
+        button.sel{background:color-mix(in srgb,var(--primary-color) 13%,transparent);border-color:transparent;color:var(--primary-color)}
         button:focus{outline:none}
-        button:focus-visible{outline:2px solid var(--sp-verde,#00d26a);outline-offset:2px}
+        button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
         button ha-icon,li ha-icon{--mdc-icon-size:18px}
         ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
         li{display:flex;align-items:center;gap:8px}

@@ -187,3 +187,31 @@ async def test_websocket(hass: HomeAssistant, freezer: FrozenDateTimeFactory, ha
     while (respuesta := await cliente.receive_json())["type"] == "event":
         pass
     assert not respuesta["success"]
+
+
+async def test_perfil_que_no_apaga_al_detener(hass: HomeAssistant, freezer: FrozenDateTimeFactory):
+    _entrada, motor, encender, apagar = await _preparar(
+        hass, freezer, datetime(2026, 12, 7, 21, 0, tzinfo=ZONA)
+    )
+    await motor.async_guardar_perfil({**PERFIL, "id": "vacaciones", "apagar_al_detener": False})
+    await motor.async_activar("Vacaciones")
+    await hass.async_block_till_done()
+    assert len(encender) == 1
+    await motor.async_activar(None)
+    await hass.async_block_till_done()
+    assert apagar == []
+    assert motor.propias == {}
+
+
+async def test_recargar_por_websocket(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, hass_ws_client
+):
+    cliente = await hass_ws_client(hass)
+    entrada, motor, _e, _a = await _preparar(
+        hass, freezer, datetime(2026, 12, 7, 12, 0, tzinfo=ZONA)
+    )
+    await cliente.send_json_auto_id({"type": f"{DOMINIO}/recargar"})
+    assert (await cliente.receive_json())["success"]
+    await hass.async_block_till_done()
+    assert entrada.runtime_data is not motor
+    assert "vacaciones" in entrada.runtime_data.perfiles

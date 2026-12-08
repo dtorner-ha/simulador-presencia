@@ -173,3 +173,27 @@ def test_version_coincide_con_manifest():
 
     manifest = Path(__file__).parents[1] / "custom_components/simulador_presencia/manifest.json"
     assert json.loads(manifest.read_text())["version"] == VERSION
+
+
+def test_franja_que_no_obliga_a_apagar():
+    perfil = {"luces": [{"entidad": "light.a", "peso": 3, "franjas": []}]}
+    inicio = datetime(2026, 12, 24, 17, 30, tzinfo=ZONA)
+    fin = datetime(2026, 12, 24, 20, 0, tzinfo=ZONA)
+    estricta = logica.Ventana("f", "k", inicio, fin)
+    libre = logica.Ventana("f", "k", inicio, fin, apagar_al_fin=False)
+    assert logica.luces_de_ventanas(perfil, [estricta])["light.a"][1] == fin
+    assert logica.luces_de_ventanas(perfil, [libre])["light.a"][1] is None
+    luz = {"duracion_min": 405, "duracion_max": 465}
+    hasta = logica.calcular_apagado(luz, {}, inicio, None, random.Random(2))
+    assert timedelta(minutes=405) <= hasta - inicio <= timedelta(minutes=465)
+
+
+def test_veces_minimas_tienen_prioridad():
+    luces = [
+        {"entidad": "light.a", "peso": 5},
+        {"entidad": "light.b", "peso": 1, "veces_min": 2},
+    ]
+    rng = random.Random(3)
+    for _ in range(50):
+        assert logica.elegir_luz(luces, rng, {"light.b": 1})["entidad"] == "light.b"
+    assert logica.elegir_luz(luces, rng, {"light.b": 2}) is not None

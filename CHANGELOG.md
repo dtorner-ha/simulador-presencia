@@ -4,6 +4,15 @@ Formato: cada versión empieza con `## X.Y.Z`. Al subir a `main` una versión nu
 `manifest.json`, el flujo de publicación crea la etiqueta `vX.Y.Z` y la versión de GitHub
 con las notas de su apartado.
 
+## 0.2.0
+
+- El panel y la tarjeta usan el tema activo de Home Assistant (sin selector de tema ni fuentes propias).
+- Botón **Recargar** en el panel: vuelve a leer la configuración guardada sin reiniciar.
+- Franjas con **Apagar al terminar la franja** desactivable: la franja solo limita cuándo se
+  encienden las luces y estas pueden seguir encendidas después (cenas largas).
+- Luces con **mínimo de veces por noche**: se les da prioridad hasta cumplirlo.
+- **Apagar sus luces al desactivar el perfil** pasa a ser una opción de cada perfil.
+
 ## 0.1.1
 
 - Icono propio de la integración (carpeta `brand/`, visible desde Home Assistant 2026.3).

@@ -16,6 +16,8 @@ Un perfil se guarda como un diccionario simple (serializable en JSON):
           "inicio_variacion_min": 10,       # azar +/- sobre el inicio
           "fin_hora": "01:30",
           "fin_variacion_min": 20,          # azar +/- sobre el fin
+          "apagar_al_fin": True,            # False: la franja solo limita cuándo
+                                            # se encienden; pueden seguir después
           "dias": [0, 1, 2, 3, 4, 5, 6]     # 0 = lunes
         }
       ],
@@ -32,9 +34,11 @@ Un perfil se guarda como un diccionario simple (serializable en JSON):
           "duracion_min": None,      # minutos; None = usa el ritmo del perfil
           "duracion_max": None,
           "brillo": None,            # 1-100 %; None = sin indicar
+          "veces_min": None,         # encendidos que se intentan garantizar por noche
           "veces_max": None          # encendidos máximos por noche
         }
-      ]
+      ],
+      "apagar_al_detener": True      # al desactivar el perfil apaga sus luces
     }
 """
 
@@ -91,6 +95,7 @@ ESQUEMA_FRANJA = vol.Schema(
         vol.Optional("fin_variacion_min", default=0): vol.All(
             vol.Coerce(int), vol.Range(min=0, max=120)
         ),
+        vol.Optional("apagar_al_fin", default=True): bool,
         vol.Optional("dias", default=lambda: list(range(7))): vol.All(
             [vol.All(vol.Coerce(int), vol.Range(min=0, max=6))],
             vol.Length(min=1),
@@ -126,6 +131,9 @@ ESQUEMA_LUZ = vol.Schema(
         vol.Optional("brillo", default=None): vol.Any(
             None, vol.All(vol.Coerce(int), vol.Range(min=1, max=100))
         ),
+        vol.Optional("veces_min", default=None): vol.Any(
+            None, vol.All(vol.Coerce(int), vol.Range(min=1, max=50))
+        ),
         vol.Optional("veces_max", default=None): vol.Any(
             None, vol.All(vol.Coerce(int), vol.Range(min=1, max=50))
         ),
@@ -143,6 +151,7 @@ ESQUEMA_PERFIL = vol.Schema(
         vol.Optional("franjas", default=list): [ESQUEMA_FRANJA],
         vol.Optional("ritmo", default=dict): ESQUEMA_RITMO,
         vol.Optional("luces", default=list): [ESQUEMA_LUZ],
+        vol.Optional("apagar_al_detener", default=True): bool,
     },
     extra=vol.REMOVE_EXTRA,
 )
@@ -198,6 +207,9 @@ def normalizar_perfil(datos: dict[str, Any], ids_existentes: set[str]) -> dict[s
             luz["duracion_min"] = mx
         elif mn is not None and mx is not None and mn > mx:
             luz["duracion_min"], luz["duracion_max"] = mx, mn
+        vmin, vmax = luz["veces_min"], luz["veces_max"]
+        if vmin is not None and vmax is not None and vmin > vmax:
+            luz["veces_min"], luz["veces_max"] = vmax, vmin
         luces.append(luz)
     perfil["luces"] = luces
     return perfil

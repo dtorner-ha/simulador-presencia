@@ -16,13 +16,11 @@
         "title": "Simulator options",
         "data": {
           "barra_lateral": "Show in sidebar",
-          "solo_administradores": "Panel for administrators only",
-          "apagar_al_detener": "Turn off its lights when stopping or switching profile"
+          "solo_administradores": "Panel for administrators only"
         },
         "data_description": {
           "barra_lateral": "If disabled, the panel is still available at /simulador-presencia.",
-          "solo_administradores": "Non-admin users will not see the panel.",
-          "apagar_al_detener": "Turns off the lights the simulator turned on. Lights turned on by a person are never touched."
+          "solo_administradores": "Non-admin users will not see the panel."
         }
       }
     }

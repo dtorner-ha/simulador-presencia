@@ -29,6 +29,7 @@ class Ventana:
     clave: str
     inicio: datetime
     fin: datetime
+    apagar_al_fin: bool = True
 
     def contiene(self, instante: datetime) -> bool:
         return self.inicio <= instante < self.fin
@@ -90,7 +91,13 @@ def sortear_ventana(
         fin += timedelta(minutes=rng.randint(-var_fin, var_fin))
     if fin - inicio < timedelta(minutes=DURACION_MINIMA_MIN):
         return None
-    return Ventana(franja["id"], clave_sorteo(perfil_id, franja["id"], fecha), inicio, fin)
+    return Ventana(
+        franja["id"],
+        clave_sorteo(perfil_id, franja["id"], fecha),
+        inicio,
+        fin,
+        franja.get("apagar_al_fin", True),
+    )
 
 
 def ventanas_perfil(
@@ -120,6 +127,7 @@ def ventanas_perfil(
                     clave,
                     datetime.fromisoformat(guardado["inicio"]),
                     datetime.fromisoformat(guardado["fin"]),
+                    franja.get("apagar_al_fin", True),
                 )
             else:
                 ventana = sortear_ventana(perfil["id"], franja, fecha, puesta_sol, zona, rng)
@@ -157,22 +165,43 @@ def limpiar_sorteos(sorteos: dict[str, Any], desde: date) -> None:
 
 def luces_de_ventanas(
     perfil: dict[str, Any], activas: list[Ventana]
-) -> dict[str, tuple[dict[str, Any], datetime]]:
-    """Luces que pueden encenderse ahora y el fin de su ventana más larga."""
-    resultado: dict[str, tuple[dict[str, Any], datetime]] = {}
+) -> dict[str, tuple[dict[str, Any], datetime | None]]:
+    """Luces que pueden encenderse ahora y hasta cuándo pueden durar.
+
+    El límite es el fin de su ventana activa más larga, o ``None`` si alguna
+    de sus ventanas activas no obliga a apagar al terminar.
+    """
+    resultado: dict[str, tuple[dict[str, Any], datetime | None]] = {}
     for luz in perfil.get("luces", []):
         if luz.get("peso", 0) <= 0:
             continue
         propias = luz.get("franjas") or None
-        fines = [v.fin for v in activas if propias is None or v.franja_id in propias]
-        if fines:
-            resultado[luz["entidad"]] = (luz, max(fines))
+        suyas = [v for v in activas if propias is None or v.franja_id in propias]
+        if not suyas:
+            continue
+        limite = None if any(not v.apagar_al_fin for v in suyas) else max(v.fin for v in suyas)
+        resultado[luz["entidad"]] = (luz, limite)
     return resultado
 
 
-def elegir_luz(candidatas: list[dict[str, Any]], rng: random.Random) -> dict[str, Any] | None:
-    """Elección aleatoria ponderada por el peso de cada luz."""
+def elegir_luz(
+    candidatas: list[dict[str, Any]],
+    rng: random.Random,
+    veces: dict[str, int] | None = None,
+) -> dict[str, Any] | None:
+    """Elección aleatoria ponderada por el peso de cada luz.
+
+    Si alguna luz no ha llegado aún a sus ``veces_min`` de la noche, se elige
+    entre esas primero.
+    """
     validas = [luz for luz in candidatas if luz.get("peso", 0) > 0]
+    if veces is not None:
+        pendientes = [
+            luz
+            for luz in validas
+            if luz.get("veces_min") and veces.get(luz["entidad"], 0) < luz["veces_min"]
+        ]
+        validas = pendientes or validas
     if not validas:
         return None
     return rng.choices(validas, weights=[luz["peso"] for luz in validas], k=1)[0]
@@ -182,14 +211,14 @@ def calcular_apagado(
     luz: dict[str, Any],
     ritmo: dict[str, Any],
     ahora: datetime,
-    fin_ventana: datetime,
+    fin_ventana: datetime | None,
     rng: random.Random,
 ) -> datetime | None:
     """Momento de apagado de una luz que se enciende ahora.
 
     La duración sale de la propia luz o, si no la tiene, del ritmo del
-    perfil. Nunca pasa del fin de la ventana menos un margen aleatorio de
-    1 a 5 minutos, para que las luces no se apaguen todas a la vez. Si el
+    perfil. Si hay ``fin_ventana``, nunca lo pasa: se apaga entre 1 y 5
+    minutos antes, para que las luces no se apaguen todas a la vez. Si el
     tiempo disponible es demasiado corto, devuelve ``None``.
     """
     minimo = luz.get("duracion_min") or ritmo["encendido_min"]
@@ -197,8 +226,9 @@ def calcular_apagado(
     if minimo > maximo:
         minimo, maximo = maximo, minimo
     duracion = timedelta(minutes=rng.uniform(minimo, maximo))
-    limite = fin_ventana - timedelta(minutes=rng.uniform(*MARGEN_FIN_MIN))
-    hasta = min(ahora + duracion, limite)
+    hasta = ahora + duracion
+    if fin_ventana is not None:
+        hasta = min(hasta, fin_ventana - timedelta(minutes=rng.uniform(*MARGEN_FIN_MIN)))
     if hasta - ahora < timedelta(minutes=min(DURACION_MINIMA_MIN, minimo)):
         return None
     return hasta

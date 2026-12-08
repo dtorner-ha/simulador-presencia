@@ -27,6 +27,7 @@ def async_registrar_websocket(hass: HomeAssistant) -> None:
         ws_ordenar,
         ws_activar,
         ws_probar_luz,
+        ws_recargar,
     ):
         websocket_api.async_register_command(hass, comando)
 
@@ -130,3 +131,16 @@ async def ws_activar(hass, conexion, msg) -> None:
 @websocket_api.async_response
 async def ws_probar_luz(hass, conexion, msg) -> None:
     await _ejecutar(conexion, msg, lambda m: m.async_probar_luz(msg["entidad"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMINIO}/recargar"})
+@websocket_api.require_admin
+@callback
+def ws_recargar(hass, conexion, msg) -> None:
+    """Vuelve a cargar la integración (perfiles y estado guardados) sin reiniciar."""
+    entradas = hass.config_entries.async_entries(DOMINIO)
+    if not entradas:
+        _sin_motor(conexion, msg["id"])
+        return
+    hass.config_entries.async_schedule_reload(entradas[0].entry_id)
+    conexion.send_result(msg["id"])

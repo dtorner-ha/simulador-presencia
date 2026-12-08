@@ -8,13 +8,10 @@ Integración personalizada de Home Assistant (dominio `simulador_presencia`), in
   otros proyectos; Lights Simulator es solo inspiración (ver README).
 - Nada de secretos, nombres de usuario, dominios personales ni rutas de NAS en el repositorio.
   Las IP de ejemplo son genéricas (192.168.1.x).
-- Respetar las licencias: MIT para el código y OFL 1.1 para las fuentes IBM Plex (no quitar `OFL.txt`).
-- La interfaz (panel y tarjeta) sigue el lenguaje visual común:
-  - Temas: automático, claro, oscuro y OLED.
-  - Tipografía: IBM Plex servida localmente.
-  - Radios: 8 px en controles y 12 px en tarjetas; controles de 34 px de alto.
-  - Ayudas en globos con una «i» que se pone verde al enfocar el campo.
-  - Sin puntos verdes de estado: rojo solo para errores y ámbar para lo que falta configurar.
+- Respetar las licencias (MIT).
+- La interfaz (panel y tarjeta) NO sigue el lenguaje visual común de las otras apps: usa el tema
+  activo de Home Assistant (variables CSS de HA, sin fuentes ni temas propios). Mantiene las
+  ayudas en globo junto a una «i».
 - Sin dependencias externas en el frontend (JS vanilla, sin CDN).
 
 ## Estructura

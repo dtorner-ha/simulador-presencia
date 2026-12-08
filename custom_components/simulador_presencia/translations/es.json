@@ -16,13 +16,11 @@
         "title": "Opciones del simulador",
         "data": {
           "barra_lateral": "Mostrar en la barra lateral",
-          "solo_administradores": "Panel solo para administradores",
-          "apagar_al_detener": "Apagar sus luces al detener o cambiar de perfil"
+          "solo_administradores": "Panel solo para administradores"
         },
         "data_description": {
           "barra_lateral": "Si lo desactivas, el panel sigue disponible en /simulador-presencia.",
-          "solo_administradores": "Los usuarios que no son administradores no verán el panel.",
-          "apagar_al_detener": "Apaga las luces que encendió el simulador. Las que encendió una persona no se tocan nunca."
+          "solo_administradores": "Los usuarios que no son administradores no verán el panel."
         }
       }
     }

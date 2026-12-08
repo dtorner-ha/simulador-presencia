@@ -16,11 +16,12 @@ automatizaciones de modos de casa (Vacaciones, Navidad…).
 - **Respeta a las personas.** Nunca toca una luz que esté encendida. Si alguien apaga a mano
   una luz que había encendido el simulador, deja de controlarla.
 - **Apagados escalonados.** Cada luz se apaga entre 1 y 5 minutos antes del fin de la franja,
-  para que no se apaguen todas a la vez.
+  para que no se apaguen todas a la vez. Si lo prefieres, una franja puede limitar solo cuándo
+  se encienden las luces y dejar que sigan encendidas después.
 - **Sobrevive a los reinicios.** Guarda qué luces encendió y hasta cuándo, y continúa donde lo
   dejó.
 - **Panel lateral propio** para configurarlo todo y una **tarjeta de Lovelace** que se instala
-  sola.
+  sola. Los dos usan el tema activo de Home Assistant.
 
 ## Instalación
 
@@ -47,6 +48,7 @@ Todo se hace desde el panel **Simulador de presencia** de la barra lateral.
 | --- | --- |
 | Nombre | Aparece como opción del selector `select.simulador_presencia_perfil`. |
 | Icono | Icono MDI del perfil (`mdi:bag-suitcase`, `mdi:pine-tree`…). |
+| Apagar sus luces al desactivar el perfil | Apaga las luces que encendió el simulador al cambiar de perfil o detenerlo. Las encendidas por personas no se tocan nunca. |
 
 ### Franjas
 
@@ -57,6 +59,7 @@ Todo se hace desde el panel **Simulador de presencia** de la barra lateral.
 | Hora de fin | Si es anterior al inicio y antes de mediodía, la franja acaba al día siguiente. |
 | Variación del fin | El fin se mueve al azar ± estos minutos. Se sortea una vez al día. |
 | Días | Días de la semana en los que se usa la franja. |
+| Apagar al terminar la franja | Activado: ninguna luz pasa del fin. Desactivado: la franja solo limita cuándo se encienden y cada luz dura lo que tenga configurado. |
 
 ### Ritmo
 
@@ -75,9 +78,10 @@ Todo se hace desde el panel **Simulador de presencia** de la barra lateral.
 | En las franjas | Franjas en las que participa. Si no marcas ninguna, participa en todas. |
 | Duración propia | Minutos mínimo y máximo para esta luz. Útil para encendidos largos. |
 | Brillo | Porcentaje de brillo al encender (solo luces). |
-| Veces por noche | Encendidos máximos de esta luz en una misma noche. |
+| Veces por noche | Mínimo que se intenta cumplir (esas luces tienen prioridad) y máximo de encendidos en una misma noche. |
 
-El botón **Probar** enciende la luz 10 segundos para identificarla.
+El botón **Probar** enciende la luz 10 segundos para identificarla. El botón **Recargar** de la
+barra superior vuelve a leer la configuración guardada sin reiniciar Home Assistant.
 
 ### Opciones
 
@@ -86,8 +90,6 @@ En *Ajustes → Dispositivos y servicios → Simulador de presencia → Configur
 - **Mostrar en la barra lateral.** Si lo desactivas, el panel sigue disponible en
   `/simulador-presencia`.
 - **Panel solo para administradores.**
-- **Apagar sus luces al detener o cambiar de perfil.** Solo afecta a las luces que encendió el
-  simulador.
 
 ## Entidades
 
@@ -156,5 +158,4 @@ Para publicar una versión, sube `version` en `manifest.json` y añade su aparta
 La idea de partida viene de [Lights Simulator](https://github.com/akoonet-homeassistant/lights_simulator)
 (MIT). Esta integración está escrita desde cero, sin reutilizar su código.
 
-Licencia MIT. Las fuentes IBM Plex incluidas se distribuyen bajo la SIL Open Font License 1.1
-(ver `custom_components/simulador_presencia/frontend/fuentes/OFL.txt`).
+Licencia MIT.

@@ -6,7 +6,7 @@ from typing import Final
 
 DOMINIO: Final = "simulador_presencia"
 NOMBRE: Final = "Simulador de presencia"
-VERSION: Final = "0.1.1"
+VERSION: Final = "0.2.0"
 
 # Panel lateral y ficheros estáticos
 PANEL_RUTA: Final = "simulador-presencia"
@@ -26,11 +26,9 @@ SENAL_CAMBIO: Final = f"{DOMINIO}_cambio"
 # Opciones de la entrada de configuración
 OPC_BARRA_LATERAL: Final = "barra_lateral"
 OPC_SOLO_ADMIN: Final = "solo_administradores"
-OPC_APAGAR_AL_DETENER: Final = "apagar_al_detener"
 OPCIONES_POR_DEFECTO: Final = {
     OPC_BARRA_LATERAL: True,
     OPC_SOLO_ADMIN: True,
-    OPC_APAGAR_AL_DETENER: True,
 }
 
 # Tipos de inicio de franja

@@ -1,18 +1,22 @@
 /* Simulador de presencia: panel lateral de Home Assistant.
- * Componente web sin dependencias externas. Las fuentes IBM Plex se sirven
- * desde la propia integración (licencia OFL en fuentes/OFL.txt).
+ * Componente web sin dependencias externas. Usa los colores y la tipografía
+ * del tema activo de Home Assistant.
  */
 
 const DOMINIO = "simulador_presencia";
-const BASE = new URL(".", import.meta.url).pathname;
-const TEMA_CLAVE = "simulador_presencia_tema";
 
 /* ------------------------------------------------------------------ textos */
 
 const TEXTOS = {
   es: {
     titulo: "Simulador de presencia",
-    tema: "Tema", tema_auto: "Automático", tema_claro: "Claro", tema_oscuro: "Oscuro", tema_oled: "OLED",
+    recargar: "Recargar", recargado: "Configuración recargada",
+    ayuda_recargar: "Vuelve a leer la configuración guardada sin reiniciar Home Assistant.",
+    apagar_al_fin: "Apagar al terminar la franja",
+    ayuda_apagar_al_fin: "Si lo desmarcas, la franja solo limita cuándo se encienden las luces; pueden quedarse encendidas después (p. ej. una cena larga).",
+    apagar_al_detener: "Apagar sus luces al desactivar el perfil",
+    ayuda_apagar_al_detener: "Solo las que encendió el simulador. Desmárcalo si, al volver a casa, prefieres que sigan encendidas.",
+    veces_rango: "Veces por noche", ayuda_veces_rango: "Mínimo que se intenta cumplir y máximo de encendidos de esta luz en una misma noche.",
     estado: "Estado", inactivo: "Inactivo", esperando: "Esperando franja", simulando: "Simulando",
     perfil_activo: "Perfil activo", ninguno: "Ninguno", apagado: "Apagado",
     franja_actual: "Franja actual", hasta: "hasta", proxima_franja: "Próxima franja",
@@ -58,7 +62,13 @@ const TEXTOS = {
   },
   en: {
     titulo: "Presence simulator",
-    tema: "Theme", tema_auto: "Automatic", tema_claro: "Light", tema_oscuro: "Dark", tema_oled: "OLED",
+    recargar: "Reload", recargado: "Configuration reloaded",
+    ayuda_recargar: "Reads the saved configuration again without restarting Home Assistant.",
+    apagar_al_fin: "Turn off when the window ends",
+    ayuda_apagar_al_fin: "If unchecked, the window only limits when lights turn on; they may stay on afterwards (e.g. a long dinner).",
+    apagar_al_detener: "Turn off its lights when the profile is deactivated",
+    ayuda_apagar_al_detener: "Only those turned on by the simulator. Uncheck it if you prefer them to stay on when you get home.",
+    veces_rango: "Times per night", ayuda_veces_rango: "Minimum to aim for and maximum switch-ons of this light in one night.",
     estado: "Status", inactivo: "Inactive", esperando: "Waiting for window", simulando: "Simulating",
     perfil_activo: "Active profile", ninguno: "None", apagado: "Off",
     franja_actual: "Current window", hasta: "until", proxima_franja: "Next window",
@@ -113,62 +123,48 @@ const nuevoId = () => Math.random().toString(16).slice(2, 10);
 
 const copia = (o) => JSON.parse(JSON.stringify(o));
 
-function cargarFuentes() {
-  if (document.getElementById("simulador-presencia-fuentes")) return;
-  const estilo = document.createElement("style");
-  estilo.id = "simulador-presencia-fuentes";
-  const cara = (familia, peso, fichero) => `@font-face{font-family:"${familia}";font-style:normal;font-weight:${peso};font-display:swap;src:url("${BASE}fuentes/${fichero}") format("woff2");}`;
-  estilo.textContent = [
-    cara("IBM Plex Sans", 400, "ibm-plex-sans-latin-400-normal.woff2"),
-    cara("IBM Plex Sans", 500, "ibm-plex-sans-latin-500-normal.woff2"),
-    cara("IBM Plex Sans", 600, "ibm-plex-sans-latin-600-normal.woff2"),
-    cara("IBM Plex Mono", 400, "ibm-plex-mono-latin-400-normal.woff2"),
-  ].join("");
-  document.head.appendChild(estilo);
-}
-
 const FRANJA_NUEVA = () => ({
   id: nuevoId(), nombre: "", inicio_tipo: "puesta_sol", inicio_hora: "20:00",
   inicio_desfase_min: 0, inicio_variacion_min: 10, fin_hora: "23:30",
-  fin_variacion_min: 15, dias: [0, 1, 2, 3, 4, 5, 6],
+  fin_variacion_min: 15, apagar_al_fin: true, dias: [0, 1, 2, 3, 4, 5, 6],
 });
 const LUZ_NUEVA = () => ({
-  entidad: "", peso: 3, franjas: [], duracion_min: null, duracion_max: null, brillo: null, veces_max: null,
+  entidad: "", peso: 3, franjas: [], duracion_min: null, duracion_max: null, brillo: null,
+  veces_min: null, veces_max: null,
 });
 const PERFIL_NUEVO = (nombre) => ({
   nombre, icono: "mdi:home-lightbulb-outline", franjas: [FRANJA_NUEVA()],
   ritmo: { encendido_min: 5, encendido_max: 40, pausa_min: 2, pausa_max: 15, simultaneas_max: 2 },
-  luces: [],
+  luces: [], apagar_al_detener: true,
 });
 
 /* ------------------------------------------------------------------ estilo */
 
 const CSS = `
 :host{
-  --bg0:#0b0f14;--bg1:#111820;--bg2:#18222e;--bg3:#1e2d3d;--border:#243040;--border-hi:#2e3f55;
-  --text0:#e8edf2;--text1:#8fa3b8;--text2:#526070;
-  --green:#00d26a;--green-dim:#00a854;--red:#ff4757;--amber:#ffa502;--blue:#3d8bff;--on-green:#06130c;
+  --bg0:var(--primary-background-color);--bg1:var(--card-background-color,var(--ha-card-background,#fff));
+  --bg2:var(--secondary-background-color);--bg3:var(--card-background-color,#fff);
+  --border:var(--divider-color);--border-hi:var(--divider-color);
+  --text0:var(--primary-text-color);--text1:var(--secondary-text-color);--text2:var(--secondary-text-color);
+  --green:var(--primary-color);--green-dim:var(--dark-primary-color,var(--primary-color));
+  --red:var(--error-color,#db4437);--amber:var(--warning-color,#ffa600);--on-green:var(--text-primary-color,#fff);
+  --radio-tarjeta:var(--ha-card-border-radius,12px);
   display:block;min-height:100vh;background:var(--bg0);color:var(--text0);
-  font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;line-height:1.5;
-  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+  font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,Roboto,sans-serif));font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
 }
-:host([tema="claro"]){
-  --bg0:#f3f5f8;--bg1:#ffffff;--bg2:#eef1f5;--bg3:#e2e7ee;--border:#d6dde6;--border-hi:#bfc9d5;
-  --text0:#111820;--text1:#46576a;--text2:#66768a;--green:#00a854;--green-dim:#008a45;--on-green:#ffffff;
-}
-:host([tema="oled"]){--bg0:#000;--bg1:#000;--bg2:#0b0f14;--bg3:#111820;}
 *{box-sizing:border-box}
-.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
-.barra{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
-  background:var(--bg1);border-bottom:1px solid var(--border)}
-.barra h1{font-size:17px;font-weight:600;margin:0;flex:1;display:flex;align-items:center;gap:10px}
-.marca{width:30px;height:30px;border-radius:8px;border:1px solid var(--border-hi);display:grid;place-items:center;color:var(--green)}
-.marca svg{width:18px;height:18px}
-ha-menu-button{color:var(--text1)}
+.mono{font-family:var(--ha-font-family-code,ui-monospace,monospace)}
+.barra{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;height:var(--header-height,56px);padding:0 12px;
+  background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff);
+  border-bottom:var(--app-header-border-bottom,none)}
+.barra h1{font-size:20px;font-weight:400;margin:0;flex:1;display:flex;align-items:center;gap:10px}
+.barra button{color:inherit;border-color:currentColor;background:transparent}
+.barra button:hover{background:rgba(255,255,255,.12)}
 .contenido{max-width:1100px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px}
 .rejilla{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-.tarjeta{background:var(--bg1);border:1px solid var(--border);border-radius:12px;padding:16px}
-.tarjeta>h2{font-size:16px;font-weight:600;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.tarjeta{background:var(--bg1);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,var(--border));border-radius:var(--radio-tarjeta);padding:16px;box-shadow:var(--ha-card-box-shadow,none)}
+.tarjeta>h2{font-size:18px;font-weight:500;margin:0 0 12px;display:flex;align-items:center;gap:8px}
 .tarjeta>h2 .der{margin-left:auto;display:flex;gap:8px}
 .rotulo{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text1)}
 .pista{font-size:13px;color:var(--text2)}
@@ -202,7 +198,7 @@ button ha-icon{--mdc-icon-size:18px}
 .perfil .nombre{font-weight:600}
 .registro{max-height:340px;overflow:auto}
 .registro li{font-size:13px}
-.registro .hora{color:var(--text2);font-family:"IBM Plex Mono",monospace}
+.registro .hora{color:var(--text2);font-variant-numeric:tabular-nums}
 .vacio{color:var(--text2);font-size:13px;margin:0}
 /* formularios */
 .campos{display:grid;gap:12px 16px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
@@ -239,10 +235,11 @@ input::placeholder{color:var(--text2)}
 .pie .mensaje{margin-right:auto;font-size:13px}
 .mensaje.error{color:var(--red)}
 .mensaje.ok{color:var(--text1)}
+.casilla{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text0);cursor:pointer;position:relative}
+.casilla input{width:18px;height:18px;accent-color:var(--green);margin:0}
 @media (max-width:600px){.contenido{padding:12px 10px 40px}.campos{grid-template-columns:1fr 1fr}}
 `;
 
-const LOGO = `<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M44 124 128 52l84 72" stroke-width="16"/><path d="M68 106v94h120v-94" stroke-width="16"/><path d="M128 112a26 26 0 0 0-15 47.3V170h30v-10.7A26 26 0 0 0 128 112z" stroke-width="13"/><path d="M117 184h22" stroke-width="13"/></svg>`;
 
 /* ------------------------------------------------------------------ panel */
 
@@ -255,16 +252,13 @@ class SimuladorPresenciaPanel extends HTMLElement {
     this._borrador = null;
     this._mensaje = null;
     this._confirmar = null;
-    this._tema = localStorage.getItem(TEMA_CLAVE) || "auto";
     this._suscripcion = null;
   }
 
   set hass(hass) {
     const primera = !this._hass;
     this._hass = hass;
-    this._aplicarTema();
     if (primera) {
-      cargarFuentes();
       this._pintar();
       this._suscribir();
     } else if (this._menu) {
@@ -306,12 +300,6 @@ class SimuladorPresenciaPanel extends HTMLElement {
     });
   }
 
-  _aplicarTema() {
-    let tema = this._tema;
-    if (tema === "auto") tema = this._hass?.themes?.darkMode === false ? "claro" : "oscuro";
-    this.setAttribute("tema", tema);
-  }
-
   _llamar(tipo, datos = {}) {
     return this._hass.callWS({ type: `${DOMINIO}/${tipo}`, ...datos });
   }
@@ -347,11 +335,8 @@ class SimuladorPresenciaPanel extends HTMLElement {
       <style>${CSS}</style>
       <header class="barra">
         <span id="menu"></span>
-        <h1><span class="marca">${LOGO}</span>${esc(t.titulo)}</h1>
-        <label class="pista" for="tema">${esc(t.tema)}</label>
-        <select id="tema" style="width:auto">
-          ${["auto", "claro", "oscuro", "oled"].map((v) => `<option value="${v}" ${this._tema === v ? "selected" : ""}>${esc(t["tema_" + v])}</option>`).join("")}
-        </select>
+        <h1>${esc(t.titulo)}</h1>
+        <button data-accion="recargar" title="${esc(t.ayuda_recargar)}"><ha-icon icon="mdi:reload"></ha-icon>${esc(t.recargar)}</button>
       </header>
       <main id="cuerpo"></main>`;
     const menu = document.createElement("ha-menu-button");
@@ -359,11 +344,6 @@ class SimuladorPresenciaPanel extends HTMLElement {
     menu.narrow = this._narrow;
     this.shadowRoot.getElementById("menu").replaceWith(menu);
     this._menu = menu;
-    this.shadowRoot.getElementById("tema").addEventListener("change", (e) => {
-      this._tema = e.target.value;
-      localStorage.setItem(TEMA_CLAVE, this._tema);
-      this._aplicarTema();
-    });
     this.shadowRoot.addEventListener("click", (e) => this._clic(e));
     this.shadowRoot.addEventListener("input", (e) => this._entrada(e));
     this.shadowRoot.addEventListener("change", (e) => this._entrada(e));
@@ -461,6 +441,12 @@ class SimuladorPresenciaPanel extends HTMLElement {
     </div>`;
   }
 
+  _casilla(ruta, marcada, etiqueta, ayuda) {
+    return `<div class="campo ancho"><label class="casilla"><input type="checkbox" data-ruta="${ruta}" data-tipo="bool" ${marcada ? "checked" : ""}>
+      ${esc(etiqueta)}${ayuda ? '<i class="i" aria-hidden="true">i</i>' : ""}</label>
+      ${ayuda ? `<div class="globo" role="tooltip">${esc(ayuda)}</div>` : ""}</div>`;
+  }
+
   _num(ruta, valor, { min, max, placeholder } = {}) {
     return `<input type="number" inputmode="numeric" data-ruta="${ruta}" data-tipo="num" value="${valor ?? ""}"
       ${min !== undefined ? `min="${min}"` : ""} ${max !== undefined ? `max="${max}"` : ""} ${placeholder ? `placeholder="${esc(placeholder)}"` : ""}>`;
@@ -489,6 +475,7 @@ class SimuladorPresenciaPanel extends HTMLElement {
           ${this._campo({ etiqueta: t.variacion_inicio, ayuda: t.ayuda_var_inicio, califica: "± " + t.min, control: this._num(`franjas.${i}.inicio_variacion_min`, f.inicio_variacion_min, { min: 0, max: 120 }) })}
           ${this._campo({ etiqueta: t.hora_fin, ayuda: t.ayuda_fin, control: `<input type="time" data-ruta="franjas.${i}.fin_hora" value="${esc(f.fin_hora)}">` })}
           ${this._campo({ etiqueta: t.variacion_fin, ayuda: t.ayuda_var_fin, califica: "± " + t.min, control: this._num(`franjas.${i}.fin_variacion_min`, f.fin_variacion_min, { min: 0, max: 120 }) })}
+          ${this._casilla(`franjas.${i}.apagar_al_fin`, f.apagar_al_fin !== false, t.apagar_al_fin, t.ayuda_apagar_al_fin)}
           <div class="campo ancho"><span class="etq">${esc(t.dias)}</span>
             <div class="dias">${t.dias_cortos.map((dia, n) => `<button data-accion="dia" data-i="${i}" data-n="${n}" class="${f.dias.includes(n) ? "sel" : ""}" aria-pressed="${f.dias.includes(n)}">${dia}</button>`).join("")}</div></div>
         </div>
@@ -504,7 +491,7 @@ class SimuladorPresenciaPanel extends HTMLElement {
           ${this._campo({ etiqueta: t.peso, ayuda: t.ayuda_peso, control: `<select data-ruta="luces.${i}.peso" data-tipo="num">${[0, 1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${l.peso === n ? "selected" : ""}>${n}</option>`).join("")}</select>` })}
           ${this._campo({ etiqueta: t.duracion, ayuda: t.ayuda_duracion, califica: t.opcional, control: `<div class="par">${this._num(`luces.${i}.duracion_min`, l.duracion_min, { min: 1, max: 720, placeholder: t.desde })}<span>–</span>${this._num(`luces.${i}.duracion_max`, l.duracion_max, { min: 1, max: 720, placeholder: t.hasta_max })}</div>` })}
           ${this._campo({ etiqueta: t.brillo, ayuda: t.ayuda_brillo, califica: t.opcional, control: this._num(`luces.${i}.brillo`, l.brillo, { min: 1, max: 100, placeholder: "%" }) })}
-          ${this._campo({ etiqueta: t.veces, ayuda: t.ayuda_veces, califica: t.opcional, control: this._num(`luces.${i}.veces_max`, l.veces_max, { min: 1, max: 50 }) })}
+          ${this._campo({ etiqueta: t.veces_rango, ayuda: t.ayuda_veces_rango, califica: t.opcional, control: `<div class="par">${this._num(`luces.${i}.veces_min`, l.veces_min, { min: 1, max: 50, placeholder: t.desde })}<span>–</span>${this._num(`luces.${i}.veces_max`, l.veces_max, { min: 1, max: 50, placeholder: t.hasta_max })}</div>` })}
           ${b.franjas.length > 1 ? `<div class="campo ancho"><span class="etq">${esc(t.franjas_luz)}<i class="i" aria-hidden="true">i</i></span>
             <div class="chips">${b.franjas.map((f, n) => `<button data-accion="franja_luz" data-i="${i}" data-f="${esc(f.id)}" class="${l.franjas.includes(f.id) ? "sel" : ""}" aria-pressed="${l.franjas.includes(f.id)}">${esc(f.nombre || `${t.franja} ${n + 1}`)}</button>`).join("")}</div>
             <div class="globo" role="tooltip">${esc(t.ayuda_franjas_luz)}</div></div>` : ""}
@@ -520,6 +507,7 @@ class SimuladorPresenciaPanel extends HTMLElement {
         <div class="campos">
           ${this._campo({ etiqueta: t.nombre, ayuda: t.ayuda_nombre, control: `<input data-ruta="nombre" value="${esc(b.nombre)}" maxlength="40" required>` })}
           ${this._campo({ etiqueta: t.icono, ayuda: t.ayuda_icono, control: `<div class="par"><ha-icon icon="${esc(b.icono)}" id="vista-icono"></ha-icon><input class="mono" data-ruta="icono" value="${esc(b.icono)}"></div>` })}
+          ${this._casilla("apagar_al_detener", b.apagar_al_detener !== false, t.apagar_al_detener, t.ayuda_apagar_al_detener)}
         </div>
       </section>
       <section class="tarjeta"><h2>${esc(t.franjas)}<span class="der"><button data-accion="nueva_franja"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.nueva_franja)}</button></span></h2>
@@ -556,6 +544,7 @@ class SimuladorPresenciaPanel extends HTMLElement {
     if (!el.dataset?.ruta || !this._borrador) return;
     let valor = el.value;
     if (el.dataset.tipo === "num") valor = valor === "" ? null : Number(valor);
+    if (el.dataset.tipo === "bool") valor = el.checked;
     const partes = el.dataset.ruta.split(".");
     let obj = this._borrador;
     for (const p of partes.slice(0, -1)) obj = obj[p];
@@ -575,6 +564,14 @@ class SimuladorPresenciaPanel extends HTMLElement {
     const b = this._borrador;
     try {
       switch (accion) {
+        case "recargar":
+          await this._llamar("recargar");
+          if (this._vista === "editor") {
+            this._mensaje = { tipo: "ok", texto: this.t.recargado };
+            const span = this.shadowRoot.querySelector(".pie .mensaje");
+            if (span) { span.className = "mensaje ok"; span.textContent = this.t.recargado; }
+          }
+          break;
         case "activar":
           await this._llamar("activar", { perfil: id || null });
           break;

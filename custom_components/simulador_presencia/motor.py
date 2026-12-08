@@ -44,7 +44,6 @@ from .const import (
     ESTADO_INACTIVO,
     ESTADO_SIMULANDO,
     INTERVALO_COMPROBACION_S,
-    OPC_APAGAR_AL_DETENER,
     OPCION_APAGADO,
     PRUEBA_LUZ_S,
     REGISTRO_MAX,
@@ -259,7 +258,8 @@ class Motor:
             return
 
         if self.propias:
-            if self.opciones.get(OPC_APAGAR_AL_DETENER, True):
+            saliente = self.perfiles.get(self.perfil_activo or "", {})
+            if saliente.get("apagar_al_detener", True):
                 for entidad in list(self.propias):
                     await self._apagar(entidad, "cambio de perfil")
             else:
@@ -341,7 +341,12 @@ class Motor:
                 continue
             candidatas.append(luz)
 
-        luz = logica.elegir_luz(candidatas, self._rng)
+        veces_noche = {
+            clave.split("|", 1)[1]: n
+            for clave, n in self.veces.items()
+            if clave.startswith(f"{noche}|")
+        }
+        luz = logica.elegir_luz(candidatas, self._rng, veces_noche)
         if luz is None:
             return
         entidad = luz["entidad"]
