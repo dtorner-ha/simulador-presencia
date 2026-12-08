@@ -40,6 +40,10 @@ PERFIL = {
 }
 
 
+def _motor_de(hass: HomeAssistant):
+    return hass.config_entries.async_entries(DOMINIO)[0].runtime_data
+
+
 async def _preparar(hass: HomeAssistant, freezer: FrozenDateTimeFactory, hora: datetime):
     await hass.config.async_set_time_zone("Europe/Madrid")
     freezer.move_to(hora)
@@ -187,6 +191,12 @@ async def test_websocket(hass: HomeAssistant, freezer: FrozenDateTimeFactory, ha
     while (respuesta := await cliente.receive_json())["type"] == "event":
         pass
     assert not respuesta["success"]
+
+    await cliente.send_json_auto_id({"type": f"{DOMINIO}/registro/borrar"})
+    while (respuesta := await cliente.receive_json())["type"] == "event":
+        pass
+    assert respuesta["success"]
+    assert list(_motor_de(hass).registro) == []
 
 
 async def test_perfil_que_no_apaga_al_detener(hass: HomeAssistant, freezer: FrozenDateTimeFactory):

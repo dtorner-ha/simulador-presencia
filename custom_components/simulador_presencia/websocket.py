@@ -29,6 +29,7 @@ def async_registrar_websocket(hass: HomeAssistant) -> None:
         ws_probar_luz,
         ws_recargar,
         ws_simulacion,
+        ws_borrar_registro,
     ):
         websocket_api.async_register_command(hass, comando)
 
@@ -153,3 +154,10 @@ def ws_recargar(hass, conexion, msg) -> None:
 @websocket_api.async_response
 async def ws_simulacion(hass, conexion, msg) -> None:
     await _ejecutar(conexion, msg, lambda m: m.async_poner_simulacion(msg["activar"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMINIO}/registro/borrar"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_borrar_registro(hass, conexion, msg) -> None:
+    await _ejecutar(conexion, msg, lambda m: m.async_borrar_registro())

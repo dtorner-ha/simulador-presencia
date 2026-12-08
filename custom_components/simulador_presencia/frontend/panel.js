@@ -29,7 +29,7 @@ const TEXTOS = {
     borrar: "Borrar", confirmar_borrar: "Confirmar borrado", activar: "Activar", activo: "Activo",
     sin_perfiles: "Aún no hay perfiles. Crea uno para empezar.",
     resumen: (f, l) => `${f} ${f === 1 ? "franja" : "franjas"} · ${l} ${l === 1 ? "luz" : "luces"}`,
-    registro: "Registro", registro_vacio: "Sin actividad todavía.",
+    registro: "Registro", registro_vacio: "Sin actividad todavía.", borrar_registro: "Borrar registro",
     volver: "Volver", guardar: "Guardar", cancelar: "Cancelar", guardado: "Perfil guardado",
     general: "General", nombre: "Nombre", icono: "Icono",
     ayuda_nombre: "Es la opción que aparecerá en el selector del perfil. Úsalo en tus automatizaciones de modos de casa.",
@@ -84,7 +84,7 @@ const TEXTOS = {
     borrar: "Delete", confirmar_borrar: "Confirm delete", activar: "Activate", activo: "Active",
     sin_perfiles: "No profiles yet. Create one to start.",
     resumen: (f, l) => `${f} ${f === 1 ? "window" : "windows"} · ${l} ${l === 1 ? "light" : "lights"}`,
-    registro: "Log", registro_vacio: "No activity yet.",
+    registro: "Log", registro_vacio: "No activity yet.", borrar_registro: "Clear log",
     volver: "Back", guardar: "Save", cancelar: "Cancel", guardado: "Profile saved",
     general: "General", nombre: "Name", icono: "Icon",
     ayuda_nombre: "This is the option shown in the profile select. Use it in your house-mode automations.",
@@ -418,7 +418,8 @@ class SimuladorPresenciaPanel extends HTMLElement {
           : `<p class="vacio">${esc(t.sin_perfiles)}</p>`}
       </section>
       <section class="tarjeta">
-        <h2>${esc(t.registro)}</h2>
+        <h2>${esc(t.registro)}${d.registro.length ? `<span class="der"><button class="${this._confirmar === "registro" ? "peligro" : ""}" data-accion="borrar_registro">
+          <ha-icon icon="mdi:delete-sweep-outline"></ha-icon>${esc(this._confirmar === "registro" ? t.confirmar_borrar : t.borrar_registro)}</button></span>` : ""}</h2>
         ${d.registro.length ? `<ul class="lista registro">${d.registro.map((r) => `
           <li><span class="hora">${this._diaHora(r.t)}</span>
           <span class="etiqueta ${r.tipo === "error" ? "roja" : ""}">${esc(t.prog[r.tipo] || r.tipo)}</span>
@@ -617,6 +618,18 @@ class SimuladorPresenciaPanel extends HTMLElement {
             this._pintarInicio();
             setTimeout(() => {
               if (this._confirmar === id) { this._confirmar = null; this._pintarInicio(); }
+            }, 4000);
+          }
+          break;
+        case "borrar_registro":
+          if (this._confirmar === "registro") {
+            this._confirmar = null;
+            await this._llamar("registro/borrar");
+          } else {
+            this._confirmar = "registro";
+            this._pintarInicio();
+            setTimeout(() => {
+              if (this._confirmar === "registro") { this._confirmar = null; this._pintarInicio(); }
             }, 4000);
           }
           break;

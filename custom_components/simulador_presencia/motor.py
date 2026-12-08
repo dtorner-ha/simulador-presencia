@@ -299,6 +299,12 @@ class Motor:
         )
         await self.async_comprobar()
 
+    async def async_borrar_registro(self) -> None:
+        """Vacía el registro de actividad."""
+        self.registro.clear()
+        self._guardar_estado()
+        self._notificar()
+
     # ------------------------------------------------------------------
     # Comprobación periódica
     # ------------------------------------------------------------------

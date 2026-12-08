@@ -4,6 +4,10 @@ Formato: cada versión empieza con `## X.Y.Z`. Al subir a `main` una versión nu
 `manifest.json`, el flujo de publicación crea la etiqueta `vX.Y.Z` y la versión de GitHub
 con las notas de su apartado.
 
+## 0.3.1
+
+- Botón **Borrar registro** en el panel (pide confirmación con un segundo clic).
+
 ## 0.3.0
 
 - **Modo simulación**: decide y apunta en el registro lo que haría, sin encender ni apagar
