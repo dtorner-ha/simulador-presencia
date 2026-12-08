@@ -268,3 +268,55 @@ async def test_pasar_a_simulacion_apaga_las_reales(
     await motor.async_poner_simulacion(True)
     await hass.async_block_till_done()
     assert [c.data["entity_id"] for c in apagar] == ["light.salon"]
+
+
+async def test_estado_se_guarda_al_apagar_home_assistant(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, hass_storage
+):
+    from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
+
+    _entrada, motor, _e, _a = await _preparar(
+        hass, freezer, datetime(2026, 12, 7, 12, 0, tzinfo=ZONA)
+    )
+    await motor.async_poner_simulacion(True)
+    await motor.async_activar("Vacaciones")
+    await hass.async_block_till_done()
+    # Apagado de Home Assistant justo después (antes del guardado diferido)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
+    guardado = hass_storage[f"{DOMINIO}.estado"]["data"]
+    assert guardado["perfil_activo"] == "vacaciones"
+    assert guardado["simulacion"] is True
+
+
+async def test_arranque_recupera_perfil_y_modo(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, hass_storage
+):
+    from custom_components.simulador_presencia.modelo import normalizar_perfil
+
+    await hass.config.async_set_time_zone("Europe/Madrid")
+    freezer.move_to(datetime(2026, 12, 7, 21, 0, tzinfo=ZONA))
+    hass.states.async_set("light.salon", "off")
+    hass.states.async_set("light.pasillo", "off")
+    encender = async_mock_service(hass, "light", "turn_on")
+    perfil = normalizar_perfil(PERFIL, set())
+    hass_storage[f"{DOMINIO}.perfiles"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"{DOMINIO}.perfiles",
+        "data": {"perfiles": [perfil]},
+    }
+    hass_storage[f"{DOMINIO}.estado"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"{DOMINIO}.estado",
+        "data": {"perfil_activo": "vacaciones", "simulacion": True},
+    }
+    entrada = MockConfigEntry(domain=DOMINIO, title="Simulador de presencia")
+    entrada.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entrada.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(SELECTOR).state == "Vacaciones"
+    assert hass.states.get("switch.simulador_presencia_simulacion").state == "on"
+    assert hass.states.get(SENSOR).state == "simulando"
+    assert encender == []
