@@ -4,6 +4,12 @@ Formato: cada versión empieza con `## X.Y.Z`. Al subir a `main` una versión nu
 `manifest.json`, el flujo de publicación crea la etiqueta `vX.Y.Z` y la versión de GitHub
 con las notas de su apartado.
 
+## 0.3.2
+
+- Panel adaptado al móvil: nada sobresale del ancho de la pantalla, tarjetas y campos en una
+  columna, botones de perfil debajo del nombre y barra superior compacta.
+- La entrada de la barra lateral pasa a llamarse **Presencia**.
+
 ## 0.3.1
 
 - Botón **Borrar registro** en el panel (pide confirmación con un segundo clic).

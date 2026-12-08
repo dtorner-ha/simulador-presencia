@@ -6,11 +6,11 @@ from typing import Final
 
 DOMINIO: Final = "simulador_presencia"
 NOMBRE: Final = "Simulador de presencia"
-VERSION: Final = "0.3.1"
+VERSION: Final = "0.3.2"
 
 # Panel lateral y ficheros estáticos
 PANEL_RUTA: Final = "simulador-presencia"
-PANEL_TITULO: Final = "Simulador de presencia"
+PANEL_TITULO: Final = "Presencia"
 PANEL_ICONO: Final = "mdi:home-lightbulb-outline"
 PANEL_ELEMENTO: Final = "simulador-presencia-panel"
 TARJETA_ELEMENTO: Final = "simulador-presencia-card"

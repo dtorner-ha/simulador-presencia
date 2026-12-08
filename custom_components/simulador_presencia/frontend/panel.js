@@ -164,13 +164,14 @@ const CSS = `
 .barra{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;height:var(--header-height,56px);padding:0 12px;
   background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff);
   border-bottom:var(--app-header-border-bottom,none)}
-.barra h1{font-size:20px;font-weight:400;margin:0;flex:1;display:flex;align-items:center;gap:10px}
+.barra h1{font-size:20px;font-weight:400;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .barra button{color:inherit;border-color:currentColor;background:transparent}
 .barra button:hover{background:rgba(255,255,255,.12)}
-.contenido{max-width:1100px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px}
-.rejilla{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.contenido{max-width:1100px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.contenido>*,.rejilla>*{min-width:0}
+.rejilla{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
 .tarjeta{background:var(--bg1);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,var(--border));border-radius:var(--radio-tarjeta);padding:16px;box-shadow:var(--ha-card-box-shadow,none)}
-.tarjeta>h2{font-size:18px;font-weight:500;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.tarjeta>h2{font-size:18px;font-weight:500;margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tarjeta>h2 .der{margin-left:auto;display:flex;gap:8px}
 .rotulo{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text1)}
 .pista{font-size:13px;color:var(--text2)}
@@ -198,9 +199,9 @@ button ha-icon{--mdc-icon-size:18px}
 .etiqueta.ambar{background:color-mix(in srgb,var(--amber) 13%,transparent);color:var(--amber)}
 .etiqueta.roja{background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red)}
 .lista{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.lista li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--bg2)}
+.lista li{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:8px 10px;border-radius:8px;background:var(--bg2)}
 .lista li .crece{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.perfil{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg2)}
+.perfil{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg2)}
 .perfil ha-icon{color:var(--text1)}
 .perfil .crece{flex:1;min-width:0}
 .perfil .nombre{font-weight:600}
@@ -209,7 +210,7 @@ button ha-icon{--mdc-icon-size:18px}
 .registro .hora{color:var(--text2);font-variant-numeric:tabular-nums}
 .vacio{color:var(--text2);font-size:13px;margin:0}
 /* formularios */
-.campos{display:grid;gap:12px 16px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.campos{display:grid;gap:12px 16px;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr))}
 .campo{position:relative;display:grid;gap:4px;align-content:start}
 .campo.ancho{grid-column:1/-1}
 .campo>label,.campo>.etq{font-size:13px;font-weight:500;color:var(--text1);display:flex;align-items:center;gap:6px}
@@ -245,7 +246,19 @@ input::placeholder{color:var(--text2)}
 .mensaje.ok{color:var(--text1)}
 .casilla{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text0);cursor:pointer;position:relative}
 .casilla input{width:18px;height:18px;accent-color:var(--green);margin:0}
-@media (max-width:600px){.contenido{padding:12px 10px 40px}.campos{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){
+  .contenido{padding:12px 8px 40px;gap:12px}
+  .tarjeta{padding:12px}
+  .bloque{padding:10px}
+  .cifra{font-size:22px}
+  .barra{gap:8px;padding:0 4px 0 0}
+  .barra h1{font-size:18px}
+  .barra .texto,.barra .etiqueta .texto{display:none}
+  .perfil{padding:10px}
+  .perfil .fila{width:100%;justify-content:flex-end}
+  .registro li .crece{white-space:normal;flex-basis:100%}
+  .pie{padding:10px 8px}
+}
 `;
 
 
@@ -345,7 +358,7 @@ class SimuladorPresenciaPanel extends HTMLElement {
         <span id="menu"></span>
         <h1>${esc(t.titulo)}</h1>
         <span id="aviso-barra"></span>
-        <button data-accion="recargar" title="${esc(t.ayuda_recargar)}"><ha-icon icon="mdi:reload"></ha-icon>${esc(t.recargar)}</button>
+        <button data-accion="recargar" title="${esc(t.ayuda_recargar)}" aria-label="${esc(t.recargar)}"><ha-icon icon="mdi:reload"></ha-icon><span class="texto">${esc(t.recargar)}</span></button>
       </header>
       <main id="cuerpo"></main>`;
     const menu = document.createElement("ha-menu-button");
@@ -373,7 +386,7 @@ class SimuladorPresenciaPanel extends HTMLElement {
     const franja = d.activas[0];
     const estadoEtq = { activo: "verde", simulando: "ambar" }[d.estado] || "";
     const aviso = this.shadowRoot.getElementById("aviso-barra");
-    if (aviso) aviso.innerHTML = d.simulacion ? `<span class="etiqueta ambar"><ha-icon icon="mdi:test-tube"></ha-icon>&nbsp;${esc(t.aviso_simulacion)}</span>` : "";
+    if (aviso) aviso.innerHTML = d.simulacion ? `<span class="etiqueta ambar" title="${esc(t.aviso_simulacion)}"><ha-icon icon="mdi:test-tube"></ha-icon><span class="texto">&nbsp;${esc(t.aviso_simulacion)}</span></span>` : "";
 
     cuerpo.innerHTML = `
     <div class="contenido">

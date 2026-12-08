@@ -42,7 +42,7 @@ Copia la carpeta `custom_components/simulador_presencia` dentro de la carpeta
 
 ## Configuración
 
-Todo se hace desde el panel **Simulador de presencia** de la barra lateral.
+Todo se hace desde el panel **Presencia** de la barra lateral.
 
 ### Perfil
 
