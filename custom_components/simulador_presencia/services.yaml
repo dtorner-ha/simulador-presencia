@@ -1,0 +1,8 @@
+activar:
+  fields:
+    perfil:
+      required: true
+      example: "Vacaciones"
+      selector:
+        text:
+detener:

@@ -1,0 +1,91 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Simulador de presencia",
+        "description": "Se creará el simulador. Los perfiles, franjas y luces se configuran después en su panel lateral."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "El simulador de presencia ya está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones del simulador",
+        "data": {
+          "barra_lateral": "Mostrar en la barra lateral",
+          "solo_administradores": "Panel solo para administradores",
+          "apagar_al_detener": "Apagar sus luces al detener o cambiar de perfil"
+        },
+        "data_description": {
+          "barra_lateral": "Si lo desactivas, el panel sigue disponible en /simulador-presencia.",
+          "solo_administradores": "Los usuarios que no son administradores no verán el panel.",
+          "apagar_al_detener": "Apaga las luces que encendió el simulador. Las que encendió una persona no se tocan nunca."
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "perfil": {
+        "name": "Perfil"
+      }
+    },
+    "sensor": {
+      "estado": {
+        "name": "Estado",
+        "state": {
+          "inactivo": "Inactivo",
+          "esperando": "Esperando franja",
+          "simulando": "Simulando"
+        },
+        "state_attributes": {
+          "perfil": {
+            "name": "Perfil"
+          },
+          "franja": {
+            "name": "Franja"
+          },
+          "proxima_franja": {
+            "name": "Próxima franja"
+          },
+          "luces": {
+            "name": "Luces"
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "activar": {
+      "name": "Activar perfil",
+      "description": "Activa un perfil de simulación por su nombre.",
+      "fields": {
+        "perfil": {
+          "name": "Perfil",
+          "description": "Nombre del perfil, por ejemplo «Vacaciones»."
+        }
+      }
+    },
+    "detener": {
+      "name": "Detener",
+      "description": "Detiene la simulación."
+    }
+  },
+  "exceptions": {
+    "perfil_no_existe": {
+      "message": "No existe el perfil «{perfil}»."
+    },
+    "nombre_repetido": {
+      "message": "Ya hay un perfil llamado «{nombre}»."
+    },
+    "entidad_no_existe": {
+      "message": "No existe la entidad {entidad}."
+    },
+    "no_cargado": {
+      "message": "El simulador de presencia no está cargado."
+    }
+  }
+}

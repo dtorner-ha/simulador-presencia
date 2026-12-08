@@ -1,0 +1,91 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Presence simulator",
+        "description": "The simulator will be created. Profiles, time windows and lights are configured afterwards in its sidebar panel."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "The presence simulator is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Simulator options",
+        "data": {
+          "barra_lateral": "Show in sidebar",
+          "solo_administradores": "Panel for administrators only",
+          "apagar_al_detener": "Turn off its lights when stopping or switching profile"
+        },
+        "data_description": {
+          "barra_lateral": "If disabled, the panel is still available at /simulador-presencia.",
+          "solo_administradores": "Non-admin users will not see the panel.",
+          "apagar_al_detener": "Turns off the lights the simulator turned on. Lights turned on by a person are never touched."
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "perfil": {
+        "name": "Profile"
+      }
+    },
+    "sensor": {
+      "estado": {
+        "name": "Status",
+        "state": {
+          "inactivo": "Inactive",
+          "esperando": "Waiting for window",
+          "simulando": "Simulating"
+        },
+        "state_attributes": {
+          "perfil": {
+            "name": "Profile"
+          },
+          "franja": {
+            "name": "Window"
+          },
+          "proxima_franja": {
+            "name": "Next window"
+          },
+          "luces": {
+            "name": "Lights"
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "activar": {
+      "name": "Activate profile",
+      "description": "Activates a simulation profile by name.",
+      "fields": {
+        "perfil": {
+          "name": "Profile",
+          "description": "Profile name, for example “Vacaciones”."
+        }
+      }
+    },
+    "detener": {
+      "name": "Stop",
+      "description": "Stops the simulation."
+    }
+  },
+  "exceptions": {
+    "perfil_no_existe": {
+      "message": "Profile “{perfil}” does not exist."
+    },
+    "nombre_repetido": {
+      "message": "There is already a profile named “{nombre}”."
+    },
+    "entidad_no_existe": {
+      "message": "Entity {entidad} does not exist."
+    },
+    "no_cargado": {
+      "message": "The presence simulator is not loaded."
+    }
+  }
+}

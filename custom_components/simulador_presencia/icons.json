@@ -1,0 +1,21 @@
+{
+  "entity": {
+    "select": {
+      "perfil": { "default": "mdi:home-lightbulb-outline" }
+    },
+    "sensor": {
+      "estado": {
+        "default": "mdi:home-lightbulb-outline",
+        "state": {
+          "inactivo": "mdi:home-off-outline",
+          "esperando": "mdi:home-clock-outline",
+          "simulando": "mdi:home-lightbulb"
+        }
+      }
+    }
+  },
+  "services": {
+    "activar": { "service": "mdi:play" },
+    "detener": { "service": "mdi:stop" }
+  }
+}
