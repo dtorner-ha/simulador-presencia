@@ -4,6 +4,17 @@ Formato: cada versión empieza con `## X.Y.Z`. Al subir a `main` una versión nu
 `manifest.json`, el flujo de publicación crea la etiqueta `vX.Y.Z` y la versión de GitHub
 con las notas de su apartado.
 
+## 0.3.0
+
+- **Modo simulación**: decide y apunta en el registro lo que haría, sin encender ni apagar
+  ninguna luz. Se cambia en el panel (selector *Modo* en Estado), en la tarjeta se ve un aviso
+  naranja y también hay una entidad `switch.simulador_presencia_simulacion`.
+- El estado del sensor pasa a ser `activo` cuando enciende luces de verdad y `simulando` cuando
+  está en franja en modo simulación.
+- En modo simulación, «Luces encendidas» pasa a «Luces simuladas» y el registro marca cada
+  entrada simulada.
+- El registro guarda hasta 300 entradas para poder revisar un par de días.
+
 ## 0.2.0
 
 - El panel y la tarjeta usan el tema activo de Home Assistant (sin selector de tema ni fuentes propias).

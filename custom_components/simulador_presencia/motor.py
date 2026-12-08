@@ -40,6 +40,7 @@ from . import logica
 from .const import (
     ALMACEN_VERSION,
     DOMINIO,
+    ESTADO_ACTIVO,
     ESTADO_ESPERANDO,
     ESTADO_INACTIVO,
     ESTADO_SIMULANDO,
@@ -76,6 +77,8 @@ class Motor:
 
         # Estado persistente
         self.perfil_activo: str | None = None
+        # Modo simulación: decide y registra como siempre, pero sin tocar ninguna luz
+        self.simulacion: bool = False
         self.propias: dict[str, dict[str, str]] = {}
         self.proxima_tentativa: datetime | None = None
         self.sorteos: dict[str, Any] = {}
@@ -112,6 +115,7 @@ class Motor:
         estado = await self._almacen_estado.async_load() or {}
         activo = estado.get("perfil_activo")
         self.perfil_activo = activo if activo in self.perfiles else None
+        self.simulacion = bool(estado.get("simulacion", False))
         self.propias = dict(estado.get("propias", {}))
         self.sorteos = dict(estado.get("sorteos", {}))
         self.veces = dict(estado.get("veces", {}))
@@ -130,7 +134,7 @@ class Motor:
         # Recupera las luces encendidas antes del reinicio
         for entidad, datos in list(self.propias.items()):
             estado = self.hass.states.get(entidad)
-            if estado is None or estado.state != STATE_ON:
+            if not datos.get("simulada") and (estado is None or estado.state != STATE_ON):
                 self.propias.pop(entidad, None)
                 continue
             hasta = dt_util.parse_datetime(datos["hasta"])
@@ -278,6 +282,23 @@ class Motor:
         self._actualizar_escucha()
         await self.async_comprobar()
 
+    async def async_poner_simulacion(self, activar: bool) -> None:
+        """Pasa a modo simulación (sin tocar luces) o vuelve al modo real."""
+        if activar == self.simulacion:
+            return
+        for entidad in list(self.propias):
+            if self.propias[entidad].get("simulada"):
+                self._soltar(entidad)
+            else:
+                await self._apagar(entidad, "cambio a modo simulación")
+        self.simulacion = activar
+        self.proxima_tentativa = None
+        self._anotar(
+            "modo",
+            texto="Modo simulación: se registra sin tocar luces" if activar else "Modo real",
+        )
+        await self.async_comprobar()
+
     # ------------------------------------------------------------------
     # Comprobación periódica
     # ------------------------------------------------------------------
@@ -314,7 +335,7 @@ class Motor:
             self.estado = ESTADO_ESPERANDO
             self.proxima_tentativa = None
         else:
-            self.estado = ESTADO_SIMULANDO
+            self.estado = ESTADO_SIMULANDO if self.simulacion else ESTADO_ACTIVO
             if self._arrancado and (
                 self.proxima_tentativa is None or ahora >= self.proxima_tentativa
             ):
@@ -371,6 +392,11 @@ class Motor:
             "desde": ahora.isoformat(),
             "hasta": hasta.isoformat(),
         }
+        if self.simulacion:
+            self.propias[entidad]["simulada"] = True
+            self._programar_apagado(entidad, hasta)
+            self._anotar("encendido", entidad, f"hasta las {dt_util.as_local(hasta):%H:%M}")
+            return
         try:
             await self.hass.services.async_call(
                 dominio, "turn_on", datos, blocking=True, context=self._contexto()
@@ -385,7 +411,11 @@ class Motor:
         self._anotar("encendido", entidad, f"hasta las {dt_util.as_local(hasta):%H:%M}")
 
     async def _apagar(self, entidad: str, motivo: str) -> None:
+        simulada = self.propias.get(entidad, {}).get("simulada", False)
         self._soltar(entidad)
+        if simulada:
+            self._anotar("apagado", entidad, motivo, simulada=True)
+            return
         estado = self.hass.states.get(entidad)
         if estado is None or estado.state == STATE_OFF:
             return
@@ -451,6 +481,8 @@ class Motor:
         nuevo = evento.data["new_state"]
         if entidad not in self.propias or evento.context.id in self._contextos:
             return
+        if self.propias[entidad].get("simulada"):
+            return  # la luz real no la controla el simulador
         if nuevo is None or nuevo.state != STATE_ON:
             self._soltar(entidad)
             self._anotar("manual", entidad, "apagada por una persona; se libera")
@@ -504,7 +536,15 @@ class Motor:
         return estado.name if estado else entidad
 
     @callback
-    def _anotar(self, tipo: str, entidad: str | None = None, texto: str = "") -> None:
+    def _anotar(
+        self,
+        tipo: str,
+        entidad: str | None = None,
+        texto: str = "",
+        simulada: bool | None = None,
+    ) -> None:
+        if simulada is None:
+            simulada = self.simulacion and tipo in ("encendido", "apagado")
         self.registro.append(
             {
                 "t": dt_util.now().isoformat(timespec="seconds"),
@@ -512,12 +552,14 @@ class Motor:
                 "entidad": entidad,
                 "nombre": self._nombre(entidad),
                 "texto": texto,
+                "simulada": simulada,
             }
         )
 
     def _datos_estado(self) -> dict[str, Any]:
         return {
             "perfil_activo": self.perfil_activo,
+            "simulacion": self.simulacion,
             "propias": self.propias,
             "proxima_tentativa": (
                 self.proxima_tentativa.isoformat() if self.proxima_tentativa else None
@@ -569,6 +611,7 @@ class Motor:
                 "nombre": self._nombre(entidad),
                 "desde": datos["desde"],
                 "hasta": datos["hasta"],
+                "simulada": datos.get("simulada", False),
             }
             for entidad, datos in sorted(self.propias.items(), key=lambda x: x[1]["hasta"])
         ]
@@ -577,6 +620,7 @@ class Motor:
         """Todo lo que necesitan el panel y la tarjeta."""
         return {
             "estado": self.estado,
+            "simulacion": self.simulacion,
             "perfil_activo": self.perfil_activo,
             "perfiles": list(self.perfiles.values()),
             "activas": [self.ventana_json(v) for v in self.activas],

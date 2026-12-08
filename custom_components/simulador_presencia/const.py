@@ -6,7 +6,7 @@ from typing import Final
 
 DOMINIO: Final = "simulador_presencia"
 NOMBRE: Final = "Simulador de presencia"
-VERSION: Final = "0.2.0"
+VERSION: Final = "0.3.0"
 
 # Panel lateral y ficheros estáticos
 PANEL_RUTA: Final = "simulador-presencia"
@@ -39,8 +39,9 @@ TIPOS_INICIO: Final = (INICIO_FIJO, INICIO_PUESTA_SOL)
 # Estados del simulador
 ESTADO_INACTIVO: Final = "inactivo"
 ESTADO_ESPERANDO: Final = "esperando"
-ESTADO_SIMULANDO: Final = "simulando"
-ESTADOS: Final = (ESTADO_INACTIVO, ESTADO_ESPERANDO, ESTADO_SIMULANDO)
+ESTADO_ACTIVO: Final = "activo"  # en franja, encendiendo luces de verdad
+ESTADO_SIMULANDO: Final = "simulando"  # en franja, en modo simulación (sin tocar luces)
+ESTADOS: Final = (ESTADO_INACTIVO, ESTADO_ESPERANDO, ESTADO_ACTIVO, ESTADO_SIMULANDO)
 
 # Opción del selector que equivale a "sin perfil"
 OPCION_APAGADO: Final = "Apagado"
@@ -52,5 +53,5 @@ DOMINIOS_LUCES: Final = ("light", "switch")
 INTERVALO_COMPROBACION_S: Final = 30
 DURACION_MINIMA_MIN: Final = 3  # un encendido más corto no merece la pena
 MARGEN_FIN_MIN: Final = (1, 5)  # cada luz se apaga entre 1 y 5 min antes del fin
-REGISTRO_MAX: Final = 50
+REGISTRO_MAX: Final = 300
 PRUEBA_LUZ_S: Final = 10

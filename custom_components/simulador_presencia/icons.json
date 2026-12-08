@@ -1,7 +1,9 @@
 {
   "entity": {
     "select": {
-      "perfil": { "default": "mdi:home-lightbulb-outline" }
+      "perfil": {
+        "default": "mdi:home-lightbulb-outline"
+      }
     },
     "sensor": {
       "estado": {
@@ -9,13 +11,26 @@
         "state": {
           "inactivo": "mdi:home-off-outline",
           "esperando": "mdi:home-clock-outline",
-          "simulando": "mdi:home-lightbulb"
+          "activo": "mdi:home-lightbulb",
+          "simulando": "mdi:test-tube"
+        }
+      }
+    },
+    "switch": {
+      "simulacion": {
+        "default": "mdi:test-tube-off",
+        "state": {
+          "on": "mdi:test-tube"
         }
       }
     }
   },
   "services": {
-    "activar": { "service": "mdi:play" },
-    "detener": { "service": "mdi:stop" }
+    "activar": {
+      "service": "mdi:play"
+    },
+    "detener": {
+      "service": "mdi:stop"
+    }
   }
 }

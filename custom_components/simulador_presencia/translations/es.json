@@ -37,6 +37,7 @@
         "state": {
           "inactivo": "Inactivo",
           "esperando": "Esperando franja",
+          "activo": "Activo",
           "simulando": "Simulando"
         },
         "state_attributes": {
@@ -51,8 +52,16 @@
           },
           "luces": {
             "name": "Luces"
+          },
+          "modo_simulacion": {
+            "name": "Modo simulación"
           }
         }
+      }
+    },
+    "switch": {
+      "simulacion": {
+        "name": "Modo simulación"
       }
     }
   },

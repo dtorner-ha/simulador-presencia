@@ -28,6 +28,7 @@ def async_registrar_websocket(hass: HomeAssistant) -> None:
         ws_activar,
         ws_probar_luz,
         ws_recargar,
+        ws_simulacion,
     ):
         websocket_api.async_register_command(hass, comando)
 
@@ -144,3 +145,11 @@ def ws_recargar(hass, conexion, msg) -> None:
         return
     hass.config_entries.async_schedule_reload(entradas[0].entry_id)
     conexion.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMINIO}/simulacion", vol.Required("activar"): bool}
+)
+@websocket_api.async_response
+async def ws_simulacion(hass, conexion, msg) -> None:
+    await _ejecutar(conexion, msg, lambda m: m.async_poner_simulacion(msg["activar"]))

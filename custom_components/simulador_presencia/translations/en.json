@@ -37,7 +37,8 @@
         "state": {
           "inactivo": "Inactive",
           "esperando": "Waiting for window",
-          "simulando": "Simulating"
+          "activo": "Active",
+          "simulando": "Simulating (dry run)"
         },
         "state_attributes": {
           "perfil": {
@@ -51,8 +52,16 @@
           },
           "luces": {
             "name": "Lights"
+          },
+          "modo_simulacion": {
+            "name": "Simulation mode"
           }
         }
+      }
+    },
+    "switch": {
+      "simulacion": {
+        "name": "Simulation mode"
       }
     }
   },

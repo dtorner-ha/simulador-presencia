@@ -17,7 +17,10 @@ const TEXTOS = {
     apagar_al_detener: "Apagar sus luces al desactivar el perfil",
     ayuda_apagar_al_detener: "Solo las que encendió el simulador. Desmárcalo si, al volver a casa, prefieres que sigan encendidas.",
     veces_rango: "Veces por noche", ayuda_veces_rango: "Mínimo que se intenta cumplir y máximo de encendidos de esta luz en una misma noche.",
-    estado: "Estado", inactivo: "Inactivo", esperando: "Esperando franja", simulando: "Simulando",
+    estado: "Estado", inactivo: "Inactivo", esperando: "Esperando franja", activo: "Activo", simulando: "Simulando",
+    modo: "Modo", modo_real: "Real", modo_simulacion: "Simulación", aviso_simulacion: "Modo simulación",
+    ayuda_modo: "En simulación decide y apunta en el registro lo que haría, pero no enciende ni apaga ninguna luz.",
+    luces_simuladas: "Luces simuladas", sin_luces_simuladas: "Ninguna en este momento. En este modo no se toca ninguna luz.", simulada: "Simulada",
     perfil_activo: "Perfil activo", ninguno: "Ninguno", apagado: "Apagado",
     franja_actual: "Franja actual", hasta: "hasta", proxima_franja: "Próxima franja",
     luces_encendidas: "Luces encendidas por el simulador", sin_luces: "Ninguna en este momento.",
@@ -58,7 +61,7 @@ const TEXTOS = {
     probar: "Probar", quitar: "Quitar",
     faltan_luces: "Falta configurar luces", faltan_franjas: "Falta configurar franjas",
     error: "Error",
-    prog: { encendido: "Encendida", apagado: "Apagada", perfil: "Perfil", manual: "Manual", error: "Error" },
+    prog: { encendido: "Encendida", apagado: "Apagada", perfil: "Perfil", manual: "Manual", modo: "Modo", error: "Error" },
   },
   en: {
     titulo: "Presence simulator",
@@ -69,7 +72,10 @@ const TEXTOS = {
     apagar_al_detener: "Turn off its lights when the profile is deactivated",
     ayuda_apagar_al_detener: "Only those turned on by the simulator. Uncheck it if you prefer them to stay on when you get home.",
     veces_rango: "Times per night", ayuda_veces_rango: "Minimum to aim for and maximum switch-ons of this light in one night.",
-    estado: "Status", inactivo: "Inactive", esperando: "Waiting for window", simulando: "Simulating",
+    estado: "Status", inactivo: "Inactive", esperando: "Waiting for window", activo: "Active", simulando: "Simulating",
+    modo: "Mode", modo_real: "Real", modo_simulacion: "Simulation", aviso_simulacion: "Simulation mode",
+    ayuda_modo: "In simulation it decides and logs what it would do, but never turns any light on or off.",
+    luces_simuladas: "Simulated lights", sin_luces_simuladas: "None right now. No light is touched in this mode.", simulada: "Simulated",
     perfil_activo: "Active profile", ninguno: "None", apagado: "Off",
     franja_actual: "Current window", hasta: "until", proxima_franja: "Next window",
     luces_encendidas: "Lights turned on by the simulator", sin_luces: "None right now.",
@@ -110,7 +116,7 @@ const TEXTOS = {
     probar: "Test", quitar: "Remove",
     faltan_luces: "Lights missing", faltan_franjas: "Windows missing",
     error: "Error",
-    prog: { encendido: "On", apagado: "Off", perfil: "Profile", manual: "Manual", error: "Error" },
+    prog: { encendido: "On", apagado: "Off", perfil: "Profile", manual: "Manual", modo: "Mode", error: "Error" },
   },
 };
 
@@ -184,6 +190,8 @@ button ha-icon{--mdc-icon-size:18px}
 :focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .segmentos{display:flex;flex-wrap:wrap;gap:6px}
 .segmentos button.sel{background:color-mix(in srgb,var(--green) 13%,transparent);border-color:transparent;color:var(--green)}
+.segmentos button.sel.ambar{background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber)}
+.barra .etiqueta.ambar{background:var(--amber);color:#000}
 .etiqueta{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;font-size:13px;
   background:color-mix(in srgb,var(--text1) 13%,transparent);color:var(--text1)}
 .etiqueta.verde{background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green)}
@@ -336,6 +344,7 @@ class SimuladorPresenciaPanel extends HTMLElement {
       <header class="barra">
         <span id="menu"></span>
         <h1>${esc(t.titulo)}</h1>
+        <span id="aviso-barra"></span>
         <button data-accion="recargar" title="${esc(t.ayuda_recargar)}"><ha-icon icon="mdi:reload"></ha-icon>${esc(t.recargar)}</button>
       </header>
       <main id="cuerpo"></main>`;
@@ -362,18 +371,28 @@ class SimuladorPresenciaPanel extends HTMLElement {
     }
     const activo = d.perfiles.find((p) => p.id === d.perfil_activo);
     const franja = d.activas[0];
-    const estadoEtq = d.estado === "simulando" ? "verde" : "";
+    const estadoEtq = { activo: "verde", simulando: "ambar" }[d.estado] || "";
+    const aviso = this.shadowRoot.getElementById("aviso-barra");
+    if (aviso) aviso.innerHTML = d.simulacion ? `<span class="etiqueta ambar"><ha-icon icon="mdi:test-tube"></ha-icon>&nbsp;${esc(t.aviso_simulacion)}</span>` : "";
 
     cuerpo.innerHTML = `
     <div class="contenido">
       <div class="rejilla">
         <section class="tarjeta">
-          <h2>${esc(t.estado)}<span class="der"><span class="etiqueta ${estadoEtq}">${esc(t[d.estado])}</span></span></h2>
+          <h2>${esc(t.estado)}<span class="der">${d.simulacion && d.estado !== "simulando" ? `<span class="etiqueta ambar">${esc(t.aviso_simulacion)}</span>` : ""}<span class="etiqueta ${estadoEtq}">${esc(t[d.estado])}</span></span></h2>
           <div class="dato"><span class="rotulo">${esc(t.perfil_activo)}</span>
             <span class="cifra">${esc(activo ? activo.nombre : t.ninguno)}</span></div>
           <div class="segmentos">
             <button data-accion="activar" data-id="" class="${!activo ? "sel" : ""}">${esc(t.apagado)}</button>
             ${d.perfiles.map((p) => `<button data-accion="activar" data-id="${esc(p.id)}" class="${p.id === d.perfil_activo ? "sel" : ""}"><ha-icon icon="${esc(p.icono)}"></ha-icon>${esc(p.nombre)}</button>`).join("")}
+          </div>
+          <div class="campo" style="margin-top:16px">
+            <span class="etq">${esc(t.modo)}<i class="i" aria-hidden="true">i</i></span>
+            <div class="segmentos">
+              <button data-accion="simulacion" data-valor="0" class="${d.simulacion ? "" : "sel"}">${esc(t.modo_real)}</button>
+              <button data-accion="simulacion" data-valor="1" class="${d.simulacion ? "sel ambar" : ""}"><ha-icon icon="mdi:test-tube"></ha-icon>${esc(t.modo_simulacion)}</button>
+            </div>
+            <div class="globo" role="tooltip">${esc(t.ayuda_modo)}</div>
           </div>
           ${activo ? `
           <div class="campos" style="margin-top:16px">
@@ -385,11 +404,12 @@ class SimuladorPresenciaPanel extends HTMLElement {
           </div>` : ""}
         </section>
         <section class="tarjeta">
-          <h2>${esc(t.luces_encendidas)}</h2>
+          <h2>${esc(d.simulacion ? t.luces_simuladas : t.luces_encendidas)}</h2>
           ${d.luces.length ? `<ul class="lista">${d.luces.map((l) => `
-            <li><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon><span class="crece">${esc(l.nombre)}</span>
+            <li><ha-icon icon="${l.simulada ? "mdi:lightbulb-question-outline" : "mdi:lightbulb-on-outline"}"></ha-icon><span class="crece">${esc(l.nombre)}</span>
+            ${l.simulada ? `<span class="etiqueta ambar">${esc(t.simulada)}</span>` : ""}
             <span class="pista">${esc(t.hasta)} ${this._hora(l.hasta)}</span></li>`).join("")}</ul>`
-            : `<p class="vacio">${esc(t.sin_luces)}</p>`}
+            : `<p class="vacio">${esc(d.simulacion ? t.sin_luces_simuladas : t.sin_luces)}</p>`}
         </section>
       </div>
       <section class="tarjeta">
@@ -402,6 +422,7 @@ class SimuladorPresenciaPanel extends HTMLElement {
         ${d.registro.length ? `<ul class="lista registro">${d.registro.map((r) => `
           <li><span class="hora">${this._diaHora(r.t)}</span>
           <span class="etiqueta ${r.tipo === "error" ? "roja" : ""}">${esc(t.prog[r.tipo] || r.tipo)}</span>
+          ${r.simulada ? `<span class="etiqueta ambar">${esc(t.simulada)}</span>` : ""}
           <span class="crece">${esc([r.nombre, r.texto].filter(Boolean).join(" · "))}</span></li>`).join("")}</ul>`
           : `<p class="vacio">${esc(t.registro_vacio)}</p>`}
       </section>
@@ -571,6 +592,9 @@ class SimuladorPresenciaPanel extends HTMLElement {
             const span = this.shadowRoot.querySelector(".pie .mensaje");
             if (span) { span.className = "mensaje ok"; span.textContent = this.t.recargado; }
           }
+          break;
+        case "simulacion":
+          await this._llamar("simulacion", { activar: boton.dataset.valor === "1" });
           break;
         case "activar":
           await this._llamar("activar", { perfil: id || null });

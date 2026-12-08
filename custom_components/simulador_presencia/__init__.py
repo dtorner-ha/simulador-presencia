@@ -30,7 +30,7 @@ from .const import (
 from .motor import Motor
 from .websocket import async_registrar_websocket
 
-PLATAFORMAS: list[Platform] = [Platform.SELECT, Platform.SENSOR]
+PLATAFORMAS: list[Platform] = [Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMINIO)
 
 type EntradaSimulador = ConfigEntry[Motor]

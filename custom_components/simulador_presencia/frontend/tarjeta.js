@@ -10,13 +10,15 @@ const DOMINIO_T = "simulador_presencia";
 const TEXTOS_T = {
   es: {
     titulo: "Simulador de presencia", apagado: "Apagado", hasta: "hasta",
-    inactivo: "Inactivo", esperando: "Esperando franja", simulando: "Simulando",
+    inactivo: "Inactivo", esperando: "Esperando franja", activo: "Activo", simulando: "Simulando",
+    aviso_simulacion: "Modo simulación", simulada: "simulada",
     proxima: "Próxima franja", sin_cargar: "El simulador de presencia no está cargado.",
     descripcion: "Perfil activo, estado y luces del simulador de presencia.",
   },
   en: {
     titulo: "Presence simulator", apagado: "Off", hasta: "until",
-    inactivo: "Inactive", esperando: "Waiting for window", simulando: "Simulating",
+    inactivo: "Inactive", esperando: "Waiting for window", activo: "Active", simulando: "Simulating",
+    aviso_simulacion: "Simulation mode", simulada: "simulated",
     proxima: "Next window", sin_cargar: "The presence simulator is not loaded.",
     descripcion: "Active profile, status and lights of the presence simulator.",
   },
@@ -100,15 +102,16 @@ class SimuladorPresenciaCard extends HTMLElement {
       if (franja) detalle = `${t.hasta} ${this._hora(franja.fin)}`;
       else if (d.perfil_activo && d.proxima) detalle = `${t.proxima}: ${this._hora(d.proxima.inicio)}`;
       cuerpo = `
-        <div class="estado"><span class="valor ${d.estado === "simulando" ? "activo" : ""}">${escT(t[d.estado])}</span>
-          <span class="pista">${escT(detalle)}</span></div>
+        <div class="estado"><span class="valor ${{ activo: "activo", simulando: "ambar" }[d.estado] || ""}">${escT(t[d.estado])}</span>
+          <span class="pista">${escT(detalle)}</span>
+          ${d.simulacion ? `<span class="aviso"><ha-icon icon="mdi:test-tube"></ha-icon>${escT(t.aviso_simulacion)}</span>` : ""}</div>
         <div class="segmentos">
           <button data-id="" class="${d.perfil_activo ? "" : "sel"}">${escT(t.apagado)}</button>
           ${d.perfiles.map((p) => `<button data-id="${escT(p.id)}" class="${p.id === d.perfil_activo ? "sel" : ""}"><ha-icon icon="${escT(p.icono)}"></ha-icon>${escT(p.nombre)}</button>`).join("")}
         </div>
         ${this._config.mostrar_luces && d.luces.length ? `<ul>${d.luces.map((l) => `
           <li><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon><span class="crece">${escT(l.nombre)}</span>
-          <span class="pista">${escT(t.hasta)} ${this._hora(l.hasta)}</span></li>`).join("")}</ul>` : ""}`;
+          <span class="pista">${l.simulada ? `${escT(t.simulada)} · ` : ""}${escT(t.hasta)} ${this._hora(l.hasta)}</span></li>`).join("")}</ul>` : ""}`;
     }
     this.shadowRoot.innerHTML = `
       <style>
@@ -117,6 +120,9 @@ class SimuladorPresenciaCard extends HTMLElement {
         .estado{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
         .valor{font-size:22px;font-weight:600}
         .valor.activo{color:var(--primary-color)}
+        .valor.ambar{color:var(--warning-color,#ffa600)}
+        .aviso{margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:6px;font-size:13px;
+          background:color-mix(in srgb,var(--warning-color,#ffa600) 16%,transparent);color:var(--warning-color,#ffa600);--mdc-icon-size:16px}
         .pista{color:var(--secondary-text-color);font-size:13px;margin:0}
         .segmentos{display:flex;flex-wrap:wrap;gap:6px}
         button{font:inherit;font-size:14px;font-weight:500;height:34px;padding:0 12px;border-radius:8px;cursor:pointer;

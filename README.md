@@ -18,6 +18,8 @@ automatizaciones de modos de casa (Vacaciones, Navidad…).
 - **Apagados escalonados.** Cada luz se apaga entre 1 y 5 minutos antes del fin de la franja,
   para que no se apaguen todas a la vez. Si lo prefieres, una franja puede limitar solo cuándo
   se encienden las luces y dejar que sigan encendidas después.
+- **Modo simulación.** Decide y apunta en el registro lo que haría sin tocar ninguna luz, para
+  dejarlo un par de días y revisar cómo se comporta.
 - **Sobrevive a los reinicios.** Guarda qué luces encendió y hasta cuándo, y continúa donde lo
   dejó.
 - **Panel lateral propio** para configurarlo todo y una **tarjeta de Lovelace** que se instala
@@ -91,12 +93,24 @@ En *Ajustes → Dispositivos y servicios → Simulador de presencia → Configur
   `/simulador-presencia`.
 - **Panel solo para administradores.**
 
+## Modo simulación
+
+En el panel, dentro de **Estado**, el selector **Modo** cambia entre *Real* y *Simulación*
+(también con `switch.simulador_presencia_simulacion`). En simulación:
+
+- Se elige qué luz encender y hasta cuándo exactamente igual, respetando las luces que estén
+  encendidas de verdad, pero no se llama a ningún servicio.
+- El panel muestra un aviso naranja, la lista pasa a **Luces simuladas** y cada entrada del
+  registro lleva la etiqueta *Simulada*.
+- Al pasar de *Real* a *Simulación* se apagan las luces que el simulador había encendido.
+
 ## Entidades
 
 | Entidad | Uso |
 | --- | --- |
 | `select.simulador_presencia_perfil` | `Apagado` o el nombre de un perfil. Cambiarlo activa ese perfil. |
-| `sensor.simulador_presencia_estado` | `inactivo`, `esperando` (perfil activo fuera de franja) o `simulando`. Sus atributos incluyen el perfil, la franja actual, la próxima franja y las luces encendidas con su hora de apagado. |
+| `sensor.simulador_presencia_estado` | `inactivo`, `esperando` (perfil activo fuera de franja), `activo` (en franja, encendiendo luces) o `simulando` (en franja, en modo simulación). Sus atributos incluyen el perfil, el modo, la franja actual, la próxima franja y las luces con su hora de apagado. |
+| `switch.simulador_presencia_simulacion` | Modo simulación: el simulador funciona y lo registra todo, pero no enciende ni apaga ninguna luz. |
 
 ## Acciones
 

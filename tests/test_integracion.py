@@ -76,7 +76,7 @@ async def test_enciende_en_franja_y_apaga_al_detener(
         "select", "select_option", {"entity_id": SELECTOR, "option": "Vacaciones"}, blocking=True
     )
     await hass.async_block_till_done()
-    assert hass.states.get(SENSOR).state == "simulando"
+    assert hass.states.get(SENSOR).state == "activo"
     assert [c.data["entity_id"] for c in encender] == ["light.salon"]
     assert "light.salon" in motor.propias
 
@@ -215,3 +215,46 @@ async def test_recargar_por_websocket(
     await hass.async_block_till_done()
     assert entrada.runtime_data is not motor
     assert "vacaciones" in entrada.runtime_data.perfiles
+
+
+async def test_modo_simulacion_no_toca_luces(hass: HomeAssistant, freezer: FrozenDateTimeFactory):
+    _entrada, motor, encender, apagar = await _preparar(
+        hass, freezer, datetime(2026, 12, 7, 21, 0, tzinfo=ZONA)
+    )
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": "switch.simulador_presencia_simulacion"}, blocking=True
+    )
+    await motor.async_activar("Vacaciones")
+    await hass.async_block_till_done()
+    assert hass.states.get(SENSOR).state == "simulando"
+    assert encender == []
+    assert motor.propias["light.salon"]["simulada"] is True
+    assert motor.registro[-1]["simulada"] is True
+
+    # Al vencer se apunta el apagado, sin llamar a ningún servicio
+    freezer.tick(timedelta(minutes=31))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert apagar == []
+    assert any(r["tipo"] == "apagado" and r["simulada"] for r in motor.registro)
+
+    # Sigue tras recargar
+    assert await hass.config_entries.async_reload(_entrada.entry_id)
+    await hass.async_block_till_done()
+    assert _entrada.runtime_data.simulacion is True
+    assert hass.states.get("switch.simulador_presencia_simulacion").state == "on"
+
+
+async def test_pasar_a_simulacion_apaga_las_reales(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+):
+    _entrada, motor, _encender, apagar = await _preparar(
+        hass, freezer, datetime(2026, 12, 7, 21, 0, tzinfo=ZONA)
+    )
+    await motor.async_activar("Vacaciones")
+    await hass.async_block_till_done()
+    hass.states.async_set("light.salon", "on", context=Context(id=motor._contextos[-1]))
+    await hass.async_block_till_done()
+    await motor.async_poner_simulacion(True)
+    await hass.async_block_till_done()
+    assert [c.data["entity_id"] for c in apagar] == ["light.salon"]
