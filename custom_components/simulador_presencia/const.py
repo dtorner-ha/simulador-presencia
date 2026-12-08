@@ -6,7 +6,7 @@ from typing import Final
 
 DOMINIO: Final = "simulador_presencia"
 NOMBRE: Final = "Simulador de presencia"
-VERSION: Final = "0.1.0"
+VERSION: Final = "0.1.1"
 
 # Panel lateral y ficheros estáticos
 PANEL_RUTA: Final = "simulador-presencia"

@@ -1,3 +1,5 @@
+<img src="recursos/icono.svg" alt="" width="96" align="right">
+
 # Simulador de presencia
 
 Integración para Home Assistant que enciende y apaga luces como si hubiera alguien en casa.

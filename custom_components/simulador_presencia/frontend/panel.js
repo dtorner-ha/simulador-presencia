@@ -242,7 +242,7 @@ input::placeholder{color:var(--text2)}
 @media (max-width:600px){.contenido{padding:12px 10px 40px}.campos{grid-template-columns:1fr 1fr}}
 `;
 
-const LOGO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M12 11a2.6 2.6 0 0 0-1.5 4.7V17h3v-1.3A2.6 2.6 0 0 0 12 11z"/></svg>`;
+const LOGO = `<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M44 124 128 52l84 72" stroke-width="16"/><path d="M68 106v94h120v-94" stroke-width="16"/><path d="M128 112a26 26 0 0 0-15 47.3V170h30v-10.7A26 26 0 0 0 128 112z" stroke-width="13"/><path d="M117 184h22" stroke-width="13"/></svg>`;
 
 /* ------------------------------------------------------------------ panel */
 

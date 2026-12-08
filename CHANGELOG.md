@@ -4,6 +4,11 @@ Formato: cada versión empieza con `## X.Y.Z`. Al subir a `main` una versión nu
 `manifest.json`, el flujo de publicación crea la etiqueta `vX.Y.Z` y la versión de GitHub
 con las notas de su apartado.
 
+## 0.1.1
+
+- Icono propio de la integración (carpeta `brand/`, visible desde Home Assistant 2026.3).
+- El panel usa el mismo pictograma en su barra superior.
+
 ## 0.1.0
 
 Primera versión.
